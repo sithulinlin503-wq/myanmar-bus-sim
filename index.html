@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101820">
+  <title>မြန်မာ Bus Simulator</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, -apple-system, "Noto Sans Myanmar", sans-serif;
+      color: #fff;
+      background: #101820;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    body {
+      position: relative;
+      background: #101820;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    #game-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    #game-canvas canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(4, 9, 14, 0.66);
+      z-index: 5;
+    }
+
+    .panel {
+      width: min(92vw, 520px);
+      max-height: 90vh;
+      overflow: auto;
+      padding: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 20px;
+      background: rgba(10, 18, 27, 0.88);
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4);
+      text-align: center;
+      backdrop-filter: blur(12px);
+    }
+
+    h1, h2, p {
+      margin-top: 0;
+    }
+
+    h1 {
+      margin-bottom: 8px;
+      font-size: clamp(1.7rem, 6vw, 2.5rem);
+    }
+
+    h2 {
+      margin-bottom: 12px;
+    }
+
+    .subtitle {
+      color: #d4e1e8;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    #load-bar-track {
+      width: 100%;
+      height: 12px;
+      margin-top: 22px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    #load-bar {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: #53d6bb;
+    }
+
+    #load-text {
+      margin: 10px 0 0;
+      color: #d4e1e8;
+    }
+
+    #route-list {
+      display: grid;
+      gap: 10px;
+      margin: 18px 0;
+    }
+
+    button {
+      min-width: 56px;
+      min-height: 56px;
+      padding: 12px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 14px;
+      color: #fff;
+      background: rgba(255, 255, 255, 0.12);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    button:active {
+      background: rgba(83, 214, 187, 0.34);
+      transform: scale(0.97);
+    }
+
+    #btn-free-drive, #btn-again, #btn-menu, #btn-retry {
+      width: 100%;
+      margin-top: 8px;
+      background: rgba(36, 156, 132, 0.76);
+    }
+
+    .how-to {
+      margin: 18px 0 0;
+      color: #d4e1e8;
+      line-height: 1.8;
+      text-align: left;
+    }
+
+    #hud {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .hud-panel {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      left: max(12px, env(safe-area-inset-left));
+      display: grid;
+      gap: 5px;
+      min-width: 180px;
+      padding: 12px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      background: rgba(5, 11, 17, 0.72);
+      backdrop-filter: blur(8px);
+    }
+
+    #hud-top-right {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      right: max(12px, env(safe-area-inset-right));
+      display: grid;
+      justify-items: end;
+      gap: 8px;
+    }
+
+    #hud-buttons {
+      display: flex;
+      gap: 6px;
+      pointer-events: auto;
+    }
+
+    #hud-buttons button {
+      min-height: 44px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+    }
+
+    #fuel-wrap {
+      width: 160px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(5, 11, 17, 0.72);
+      text-align: left;
+    }
+
+    #fuel-track {
+      height: 10px;
+      margin: 5px 0;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    #fuel-bar {
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background: #53d6bb;
+    }
+
+    #minimap {
+      width: 160px;
+      height: 160px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 12px;
+      background: rgba(5, 11, 17, 0.72);
+    }
+
+    #speed {
+      position: absolute;
+      right: max(18px, env(safe-area-inset-right));
+      bottom: max(112px, calc(env(safe-area-inset-bottom) + 100px));
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(5, 11, 17, 0.72);
+      font-size: 1.3rem;
+      font-weight: 800;
+    }
+
+    #msg {
+      position: absolute;
+      top: 22%;
+      left: 50%;
+      max-width: 90vw;
+      padding: 12px 18px;
+      border-radius: 14px;
+      background: rgba(5, 11, 17, 0.82);
+      text-align: center;
+      transform: translateX(-50%);
+    }
+
+    #touch-controls {
+      position: absolute;
+      right: max(14px, env(safe-area-inset-right));
+      bottom: max(14px, env(safe-area-inset-bottom));
+      left: max(14px, env(safe-area-inset-left));
+      z-index: 4;
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .steering, .pedals {
+      display: flex;
+      align-items: end;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    #touch-controls button {
+      min-width: 64px;
+      min-height: 64px;
+      font-size: 1.2rem;
+    }
+
+    #btn-gas, #btn-brake {
+      min-width: 82px !important;
+      min-height: 76px !important;
+    }
+
+    #btn-gas {
+      background: rgba(36, 156, 132, 0.78);
+    }
+
+    #route-complete, #gameover {
+      z-index: 6;
+    }
+
+    @media (max-width: 600px) {
+      .panel {
+        padding: 18px;
+      }
+
+      .hud-panel {
+        min-width: 0;
+        padding: 9px 10px;
+        font-size: 0.85rem;
+      }
+
+      #minimap {
+        width: 120px;
+        height: 120px;
+      }
+
+      #fuel-wrap {
+        width: 140px;
+        font-size: 0.85rem;
+      }
+
+      #hud-buttons button {
+        min-height: 42px;
+        padding: 6px 8px;
+        font-size: 0.8rem;
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 500px) {
+      .panel {
+        max-height: 94vh;
+        padding: 14px 20px;
+      }
+
+      #minimap {
+        width: 100px;
+        height: 100px;
+      }
+
+      #speed {
+        bottom: 98px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-canvas"></div>
+
+  <section id="loading" class="overlay">
+    <div class="panel">
+      <h1>မြန်မာ Bus Simulator</h1>
+      <p class="subtitle">3D Bus Simulator — မြန်မာနိုင်ငံ</p>
+      <div id="load-bar-track"><div id="load-bar"></div></div>
+      <p id="load-text">ဂိမ်းကို ဖွင့်နေသည်...</p>
+    </div>
+  </section>
+
+  <section id="menu" class="overlay hidden">
+    <div class="panel">
+      <h1>မြန်မာ Bus Simulator</h1>
+      <p class="subtitle">မြို့တွင်းနှင့် ခရီးဝေး ဘတ်စ်ကားမောင်းပါ</p>
+      <div id="route-list"></div>
+      <button id="btn-free-drive" type="button">အလွတ်မောင်းမယ်</button>
+      <p class="how-to">
+        ဘယ်ညာခလုတ်များ သို့မဟုတ် မြှားခလုတ်များဖြင့် ကားကို မောင်းနှင်ပါ။<br>
+        ခရီးသည်များကို တင်ဆောင်ပြီး မှတ်တိုင်များတွင် ချပါ။<br>
+        ဆီကုန်မသွားစေရန် သတိပြုပါ။
+      </p>
+    </div>
+  </section>
+
+  <section id="hud" class="hidden">
+    <div class="hud-panel">
+      <div id="money">ကျပ် 0</div>
+      <div id="passengers">ခရီးသည် 0/40</div>
+      <div id="route-info">လမ်းကြောင်း: —</div>
+      <div id="next-stop">နောက်မှတ်တိုင်: —</div>
+    </div>
+
+    <div id="hud-top-right">
+      <div id="hud-buttons">
+        <button id="btn-cam" type="button">ကင်မရာ</button>
+        <button id="btn-horn" type="button">ဟွန်း</button>
+        <button id="btn-pause" type="button">ခေတ္တ</button>
+      </div>
+      <div id="fuel-wrap">
+        <div>ဆီ</div>
+        <div id="fuel-track"><div id="fuel-bar"></div></div>
+        <div id="fuel-text">ဆီ 100%</div>
+      </div>
+      <canvas id="minimap" width="160" height="160"></canvas>
+    </div>
+
+    <div id="speed">0 km/h</div>
+    <div id="msg" class="hidden"></div>
+  </section>
+
+  <div id="touch-controls" class="hidden">
+    <div class="steering">
+      <button id="btn-left" type="button" aria-label="ဘယ်သို့မောင်း">◀</button>
+      <button id="btn-right" type="button" aria-label="ညာသို့မောင်း">▶</button>
+    </div>
+    <div class="pedals">
+      <button id="btn-brake" type="button">ဘရိတ်</button>
+      <button id="btn-gas" type="button">ဂတ်စ်</button>
+    </div>
+  </div>
+
+  <section id="route-complete" class="overlay hidden">
+    <div class="panel">
+      <h2 id="rc-title">ခရီးစဉ်ပြီးဆုံးပါပြီ</h2>
+      <p id="rc-stats"></p>
+      <button id="btn-again" type="button">နောက်တစ်ခေါက်မောင်းမယ်</button>
+      <button id="btn-menu" type="button">မီနူးသို့ပြန်မယ်</button>
+    </div>
+  </section>
+
+  <section id="gameover" class="overlay hidden">
+    <div class="panel">
+      <h2 id="go-title">ဂိမ်းပြီးဆုံးပါပြီ</h2>
+      <p id="go-text"></p>
+      <button id="btn-retry" type="button">ပြန်စမယ်</button>
+    </div>
+  </section>
+
+  <noscript>ဤဂိမ်းကို ကစားရန် JavaScript ကို ဖွင့်ပေးပါ။</noscript>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./three.module.js"
+      }
+    }
+  </script>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
